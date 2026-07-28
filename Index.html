@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>GST Rate Finder & Invoice Calculator</title>
+
+<style>
+body{
+font-family:Arial,Helvetica,sans-serif;
+margin:0;
+background:#f4f6f9;
+}
+
+header{
+background:#1565c0;
+color:white;
+padding:18px;
+text-align:center;
+}
+
+.container{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:20px;
+padding:20px;
+}
+
+.card{
+background:white;
+padding:20px;
+border-radius:10px;
+box-shadow:0 3px 8px rgba(0,0,0,.15);
+}
+
+label{
+display:block;
+margin-top:15px;
+font-weight:bold;
+}
+
+input,select{
+width:100%;
+padding:10px;
+margin-top:5px;
+font-size:16px;
+border-radius:6px;
+border:1px solid #ccc;
+box-sizing:border-box;
+}
+
+button{
+margin-top:18px;
+padding:12px;
+font-size:16px;
+cursor:pointer;
+border:none;
+border-radius:6px;
+background:#1565c0;
+color:white;
+width:100%;
+}
+
+button:hover{
+background:#0d47a1;
+}
+
+.result{
+font-size:18px;
+margin-top:15px;
+}
+
+.good{
+color:green;
+font-weight:bold;
+}
+
+.warning{
+background:#fff3cd;
+padding:10px;
+border-radius:6px;
+margin-top:15px;
+}
+
+canvas{
+margin-top:20px;
+width:100%;
+height:260px;
+}
+
+.formula{
+background:#eef6ff;
+padding:10px;
+margin-top:15px;
+border-radius:6px;
+}
+
+.reflect{
+background:#e8f5e9;
+padding:12px;
+margin-top:18px;
+border-radius:6px;
+}
+
+@media(max-width:800px){
+.container{
+grid-template-columns:1fr;
+}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>GST Rate Finder & Invoice Calculator</h2>
+<p>For B.Com Students</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+
+<label>Choose Product / Service</label>
+
+<select id="product">
+<option>Mobile Phone</option>
+<option>Laptop</option>
+<option>Restaurant Service (Non-AC)</option>
+<option>Restaurant Service (AC)</option>
+<option>Hotel Room</option>
+<option>Air Conditioner</option>
+<option>Chocolate</option>
+<option>Textbooks</option>
+<option>Hair Cutting Service</option>
+<option>Consultancy Service</option>
+<option>Packaged Drinking Water</option>
+<option>Bicycle</option>
+<option>Passenger Car</option>
+<option>Movie Ticket</option>
+</select>
+
+<label>Price per Unit (₹)</label>
+
+<input type="number" id="price" placeholder="Enter price">
+
+<label>Quantity</label>
+
+<input type="number" id="qty" placeholder="Enter quantity">
+
+<button onclick="calculate()">
+Calculate Invoice
+</button>
+
+<button onclick="scenario()">
+Try this Scenario
+</button>
+
+<div id="message"></div>
+
+</div>
+
+<div class="card">
+
+<h3>Result</h3>
+
+<div id="output"></div>
+
+<canvas id="chart" width="300" height="260"></canvas>
+
+</div>
+
+</div>
+
+<script>
+
+const gstRates={
+"Mobile Phone":18,
+"Laptop":18,
+"Restaurant Service (Non-AC)":5,
+"Restaurant Service (AC)":18,
+"Hotel Room":12,
+"Air Conditioner":28,
+"Chocolate":18,
+"Textbooks":0,
+"Hair Cutting Service":18,
+"Consultancy Service":18,
+"Packaged Drinking Water":18,
+"Bicycle":12,
+"Passenger Car":28,
+"Movie Ticket":18
+};
+
+function scenario(){
+
+document.getElementById("product").value="Mobile Phone";
+document.getElementById("price").value=25000;
+document.getElementById("qty").value=2;
+
+calculate();
+
+}
+
+function format(x){
+return Number(x).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+
+function calculate(){
+
+let p=parseFloat(document.getElementById("price").value);
+let q=parseFloat(document.getElementById("qty").value);
+
+let prod=document.getElementById("product").value;
+let rate=gstRates[prod];
+
+let msg=document.getElementById("message");
+
+msg.innerHTML="";
+
+if(isNaN(p)||isNaN(q)){
+
+msg.innerHTML='<div class="warning">Please enter both price and quantity.</div>';
+return;
+
+}
+
+if(p<=0||q<=0){
+
+msg.innerHTML='<div class="warning">Price and quantity should both be greater than zero. A business invoice cannot be prepared otherwise.</div>';
+return;
+
+}
+
+if(p>100000000||q>100000){
+
+msg.innerHTML='<div class="warning">These values are unusually large for a classroom invoice. Please enter realistic figures.</div>';
+return;
+
+}
+
+let taxable=p*q;
+let gst=taxable*rate/100;
+let total=taxable+gst;
+
+document.getElementById("output").innerHTML=`
+
+<div class='result'>
+
+GST Rate:
+<span class='good'>${rate}%</span>
+
+<br><br>
+
+Taxable Value:
+<b>₹ ${format(taxable)}</b>
+
+<br><br>
+
+GST Amount:
+<b>₹ ${format(gst)}</b>
+
+<br><br>
+
+Invoice Total:
+<b>₹ ${format(total)}</b>
+
+</div>
+
+<div class='formula'>
+
+<b>Formula Used</b>
+
+<br><br>
+
+Taxable Value = Price × Quantity
+
+<br>
+
+GST = Taxable Value × GST Rate
+
+<br>
+
+Invoice Total = Taxable Value + GST
+
+</div>
+
+<div class='reflect'>
+
+<b>Think About It</b>
+
+<br><br>
+
+If the GST rate on this item increased by 10 percentage points, how much extra would the customer pay? Why does that happen?
+
+</div>
+
+`;
+
+drawChart(taxable,gst);
+
+}
+
+function drawChart(base,gst){
+
+let c=document.getElementById("chart");
+
+let ctx=c.getContext("2d");
+
+ctx.clearRect(0,0,c.width,c.height);
+
+let total=base+gst;
+
+let baseHeight=(base/total)*200;
+let gstHeight=(gst/total)*200;
+
+ctx.fillStyle="#42a5f5";
+
+ctx.fillRect(80,230-baseHeight,70,baseHeight);
+
+ctx.fillStyle="#ef5350";
+
+ctx.fillRect(170,230-gstHeight,70,gstHeight);
+
+ctx.fillStyle="#000";
+
+ctx.font="14px Arial";
+
+ctx.fillText("Price",90,250);
+
+ctx.fillText("GST",190,250);
+
+ctx.fillText("₹"+Math.round(base),70,20);
+
+ctx.fillText("₹"+Math.round(gst),170,20);
+
+}
+
+scenario();
+
+</script>
+
+</body>
+</html>
